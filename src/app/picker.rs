@@ -13,11 +13,8 @@ use nucleo_picker::{
 use walkdir::{DirEntry, WalkDir};
 
 use crate::{
-    db::{
-        AsKey, RecordDatabase,
-        select::Select,
-        state::{Record, render_bibtex},
-    },
+    db::{AsKey, RecordDatabase, select::Select, state::Record},
+    entry::{BibtexEntry, EntryKey},
     format::Template,
     path_hash::AttachmentRoot,
 };
@@ -154,14 +151,16 @@ pub fn choose_canonical_id(
 
 fn preview_record(record: &Record, buffer: &mut Pane) {
     buffer.set_line_numbers(false);
-    render_bibtex(
+    BibtexEntry::new(
+        EntryKey::new_with_fallback(record.canonical.as_key()),
         &record.data,
-        record.canonical.as_key(),
-        "",
+    )
+    .render(
         |text, style| {
-            buffer.push_styled_text(text, style.into());
+            buffer.push_styled_text(text, style);
             Ok(())
         },
+        "",
     )
     .expect("Writing to a preview buffer cannot fail");
 }

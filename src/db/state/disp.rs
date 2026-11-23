@@ -4,38 +4,14 @@
 //! row in the 'Records' table.
 use std::fmt;
 
-use autobib_entry::data::EntryData;
 use crossterm::style::{ContentStyle, StyledContent, Stylize};
 
 use super::{ArbitraryDataRef, InRecordsTable, Record, State, Version, WithRev};
-use crate::{db::AsKey, logger::LogDisplay};
-
-pub(crate) fn render_bibtex(
-    data: &impl EntryData,
-    canonical: &str,
-    prefix: &str,
-    mut write: impl FnMut(&str, ContentStyle) -> fmt::Result,
-) -> fmt::Result {
-    let plain = ContentStyle::default();
-    write(prefix, plain)?;
-    write("@", plain.cyan())?;
-    write(data.entry_type().inner(), plain.green())?;
-    write("{", plain.cyan())?;
-    write(canonical, plain)?;
-    write(",\n", plain)?;
-    for (key, value) in data.fields() {
-        write(prefix, plain)?;
-        write("  ", plain)?;
-        write(key.inner(), plain.blue())?;
-        write(" = ", plain)?;
-        write("{", plain.cyan())?;
-        write(value.inner(), plain)?;
-        write("}", plain.cyan())?;
-        write(",\n", plain)?;
-    }
-    write(prefix, plain)?;
-    write("}", plain.cyan())
-}
+use crate::{
+    db::AsKey,
+    entry::{BibtexEntry, EntryKey},
+    logger::LogDisplay,
+};
 
 impl<'conn, I: InRecordsTable> LogDisplay for State<'conn, I> {
     fn log_display(&self, styled: bool, mut buf: impl std::io::Write) -> anyhow::Result<()> {
@@ -103,13 +79,20 @@ impl<'a> fmt::Display for RecordRowDisplay<'a> {
         match &self.tagged.inner.data {
             ArbitraryDataRef::Entry(raw_entry_data) => {
                 writeln!(buf, "{hex} {datestamp}\n")?;
-                render_bibtex(raw_entry_data, canonical.as_key(), PREFIX, |text, style| {
-                    if self.styled {
-                        write!(buf, "{}", style.apply(text))
-                    } else {
-                        buf.write_str(text)
-                    }
-                })
+                BibtexEntry::new(
+                    EntryKey::new_with_fallback(canonical.as_key()),
+                    raw_entry_data,
+                )
+                .render(
+                    |text, style| {
+                        if self.styled {
+                            write!(buf, "{}", style.apply(text))
+                        } else {
+                            buf.write_str(text)
+                        }
+                    },
+                    PREFIX,
+                )
             }
             ArbitraryDataRef::Deleted(replacement) => {
                 writeln!(buf, "{hex} {datestamp}\n")?;

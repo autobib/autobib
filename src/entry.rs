@@ -5,6 +5,7 @@ use autobib_entry::{
     error::DataError,
     v1::ArchivedEntryData,
 };
+use crossterm::style::{ContentStyle, Stylize};
 use serde::Deserialize;
 use serde_bibtex::{MacroDictionary, de::Deserializer, token::check_entry_key};
 
@@ -37,6 +38,12 @@ impl<T: From<&'static str>> EntryKey<T> {
     /// A placeholder value used for displaying keys which are not valid bibtex.
     pub fn placeholder() -> Self {
         Self("::".into())
+    }
+}
+impl<'a> EntryKey<&'a str> {
+    #[inline]
+    pub fn new_with_fallback(s: &'a str) -> Self {
+        Self::try_new(s).unwrap_or_else(|_| EntryKey::<&'static str>::placeholder())
     }
 }
 
@@ -87,6 +94,34 @@ impl<D, S> BibtexEntry<D, S> {
 
     pub fn data(&self) -> &D {
         &self.record_data
+    }
+}
+
+impl<D: EntryData, S: AsRef<str>> BibtexEntry<D, S> {
+    pub fn render(
+        &self,
+        mut style_write: impl FnMut(&str, ContentStyle) -> fmt::Result,
+        prefix: &str,
+    ) -> fmt::Result {
+        let plain = ContentStyle::default();
+        style_write(prefix, plain)?;
+        style_write("@", plain.cyan())?;
+        style_write(self.record_data.entry_type().inner(), plain.green())?;
+        style_write("{", plain.cyan())?;
+        style_write(self.key.as_ref(), plain)?;
+        style_write(",\n", plain)?;
+        for (key, value) in self.record_data.fields() {
+            style_write(prefix, plain)?;
+            style_write("  ", plain)?;
+            style_write(key.inner(), plain.blue())?;
+            style_write(" = ", plain)?;
+            style_write("{", plain.cyan())?;
+            style_write(value.inner(), plain)?;
+            style_write("}", plain.cyan())?;
+            style_write(",\n", plain)?;
+        }
+        style_write(prefix, plain)?;
+        style_write("}", plain.cyan())
     }
 }
 
