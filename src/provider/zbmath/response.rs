@@ -387,14 +387,15 @@ impl<'de> Deserialize<'de> for Pages {
                         }
                         None => Ok(Pages::Other(value.into())),
                     },
-                    None => match value.split_once("-") {
-                        Some((l, r)) => {
-                            let start: u64 = l.parse().map_err(E::custom)?;
-                            let end: u64 = r.parse().map_err(E::custom)?;
+                    None => {
+                        if let Some((left, right)) = value.split_once('-')
+                            && let (Ok(start), Ok(end)) = (left.parse(), right.parse())
+                        {
                             Ok(Pages::Range { start, end })
+                        } else {
+                            Ok(Pages::Other(value.into()))
                         }
-                        None => Ok(Pages::Other(value.into())),
-                    },
+                    }
                 }
             }
         }
