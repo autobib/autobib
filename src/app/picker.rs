@@ -58,7 +58,7 @@ pub fn choose_attachment_path<F: FnMut(&Path) -> bool + Send + 'static>(
 ) -> Picker<AttachmentData, Template, CachedPreview<Single, impl Preview<AttachmentData>>> {
     // initialize picker
     let picker = PickerOptions::new()
-        .preview_split(0.4)
+        .preview_split(0.5)
         .picker(template)
         .with_preview(SyncPreviewer(|item: &AttachmentData, buffer: &mut Pane| {
             preview_record(&item.row_data, buffer);
@@ -125,7 +125,7 @@ pub fn choose_canonical_id(
 ) {
     let picker = PickerOptions::new()
         .max_selection_count(max_selection_count)
-        .preview_split(0.4)
+        .preview_split(0.5)
         .picker(template)
         .with_preview(SyncPreviewer(preview_record));
 
